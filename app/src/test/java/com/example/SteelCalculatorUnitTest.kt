@@ -182,4 +182,36 @@ class SteelCalculatorUnitTest {
         assertTrue(fromMixed.isValid)
         assertEquals("31.75", fromMixed.mmFormatted)
     }
+
+    @Test
+    fun `square pipe steel weight and validation work properly`() {
+        // 40mm x 40mm x 2mm, 1m -> (40^2 - 36^2) = 304 mm² * 7.85 / 1000 = 2.3864 kg/m
+        val validSquarePipe = SteelMaterialCalculator.calculate(
+            MaterialCalculationInput(
+                shape = MaterialShape.SQUARE_PIPE,
+                dim1 = 40.0,
+                dim2 = 2.0,
+                dim3 = null,
+                length = 1.0,
+                quantity = 2
+            )
+        )
+        assertTrue(validSquarePipe.isValid)
+        assertEquals(304.0, validSquarePipe.crossSectionAreaMm2, 0.001)
+        assertEquals(2.3864, validSquarePipe.weightPerMeterKg, 0.0001)
+        assertEquals(4.7728, validSquarePipe.totalWeightKg, 0.0001)
+
+        val invalidSquarePipe = SteelMaterialCalculator.calculate(
+            MaterialCalculationInput(
+                shape = MaterialShape.SQUARE_PIPE,
+                dim1 = 20.0,
+                dim2 = 10.0,
+                dim3 = null,
+                length = 1.0,
+                quantity = 1
+            )
+        )
+        assertFalse(invalidSquarePipe.isValid)
+        assertEquals(MaterialValidationError.SQUARE_PIPE_WALL_TOO_THICK, invalidSquarePipe.error)
+    }
 }

@@ -355,6 +355,30 @@ fun MaterialCalculatorScreen(
                             }
                         }
 
+                        MaterialShape.SQUARE_PIPE -> {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                NumericSpecField(
+                                    label = labels.dimSideWidth,
+                                    value = state.dim1Input,
+                                    suffix = unitSuffix,
+                                    onValueChange = onDim1Change,
+                                    modifier = Modifier.weight(1f),
+                                    testTag = "input_dim1"
+                                )
+                                NumericSpecField(
+                                    label = labels.dimWallThickness,
+                                    value = state.dim2Input,
+                                    suffix = unitSuffix,
+                                    onValueChange = onDim2Change,
+                                    modifier = Modifier.weight(1f),
+                                    testTag = "input_dim2"
+                                )
+                            }
+                        }
+
                         MaterialShape.ANGLE -> {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 FilterChip(
@@ -481,6 +505,7 @@ fun MaterialCalculatorScreen(
                     AnimatedVisibility(visible = !state.result.isValid) {
                         val errMsg = when (state.result.error) {
                             MaterialValidationError.PIPE_WALL_TOO_THICK -> labels.errPipeWallTooThick
+                            MaterialValidationError.SQUARE_PIPE_WALL_TOO_THICK -> labels.errSquarePipeWallTooThick
                             MaterialValidationError.ANGLE_WALL_TOO_THICK -> labels.errAngleWallTooThick
                             MaterialValidationError.NON_POSITIVE_INPUT,
                             MaterialValidationError.NONE -> labels.errInvalidPositive
@@ -930,6 +955,7 @@ private fun shapeLabel(shape: MaterialShape, labels: LocalizedLabels): String {
         MaterialShape.ROUND -> labels.shapeRound
         MaterialShape.FLAT_BAR -> labels.shapeBar
         MaterialShape.PIPE -> labels.shapePipe
+        MaterialShape.SQUARE_PIPE -> labels.shapeSquarePipe
         MaterialShape.ANGLE -> labels.shapeAngle
     }
 }

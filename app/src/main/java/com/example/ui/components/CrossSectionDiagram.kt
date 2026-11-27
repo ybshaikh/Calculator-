@@ -106,6 +106,24 @@ fun ShapeThumbnailIcon(
                 drawCircle(color = tint, radius = innerR, style = stroke)
             }
 
+            MaterialShape.SQUARE_PIPE -> {
+                val outerPad = w * 0.14f
+                val innerPad = w * 0.30f
+                drawRoundRect(
+                    color = tint,
+                    topLeft = Offset(outerPad, outerPad),
+                    size = Size(w - outerPad * 2, h - outerPad * 2),
+                    cornerRadius = CornerRadius(w * 0.08f, w * 0.08f),
+                    style = stroke
+                )
+                drawRect(
+                    color = tint,
+                    topLeft = Offset(innerPad, innerPad),
+                    size = Size(w - innerPad * 2, h - innerPad * 2),
+                    style = stroke
+                )
+            }
+
             MaterialShape.ANGLE -> {
                 val pad = w * 0.16f
                 val t = w * 0.20f
@@ -158,6 +176,10 @@ fun BlueprintCrossSectionCard(
         )
         MaterialShape.PIPE -> listOf(
             "OD = ${dim1.ifBlank { "?" }} $unitStr",
+            "t = ${dim2.ifBlank { "?" }} $unitStr"
+        )
+        MaterialShape.SQUARE_PIPE -> listOf(
+            "a = ${dim1.ifBlank { "?" }} $unitStr",
             "t = ${dim2.ifBlank { "?" }} $unitStr"
         )
         MaterialShape.ANGLE -> listOf(
@@ -336,6 +358,47 @@ fun BlueprintCrossSectionCard(
                             // Outer diameter guide below
                             val lineY = cy + outerR + 10.dp.toPx()
                             drawLine(accentColor, Offset(cx - outerR, lineY), Offset(cx + outerR, lineY), dimStrokeWidth)
+                        }
+
+                        MaterialShape.SQUARE_PIPE -> {
+                            val outerSide = min(w, h) * 0.60f
+                            val innerSide = outerSide * 0.56f
+                            val wall = (outerSide - innerSide) / 2f
+                            val outerLeft = cx - outerSide / 2f
+                            val outerTop = cy - outerSide / 2f
+                            val innerLeft = cx - innerSide / 2f
+                            val innerTop = cy - innerSide / 2f
+                            val hollowPath = Path().apply {
+                                addRect(androidx.compose.ui.geometry.Rect(outerLeft, outerTop, outerLeft + outerSide, outerTop + outerSide))
+                                addRect(androidx.compose.ui.geometry.Rect(innerLeft, innerTop, innerLeft + innerSide, innerTop + innerSide))
+                                fillType = androidx.compose.ui.graphics.PathFillType.EvenOdd
+                            }
+                            drawPath(path = hollowPath, brush = steelBrush)
+                            drawRoundRect(
+                                color = outlineColor,
+                                topLeft = Offset(outerLeft, outerTop),
+                                size = Size(outerSide, outerSide),
+                                cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx()),
+                                style = borderStroke
+                            )
+                            drawRect(
+                                color = outlineColor,
+                                topLeft = Offset(innerLeft, innerTop),
+                                size = Size(innerSide, innerSide),
+                                style = borderStroke
+                            )
+                            // Wall thickness highlight
+                            drawLine(
+                                color = accentColor,
+                                start = Offset(innerLeft + innerSide, cy),
+                                end = Offset(outerLeft + outerSide, cy),
+                                strokeWidth = 2.5.dp.toPx()
+                            )
+                            // Outer side dimension line below
+                            val lineY = outerTop + outerSide + 10.dp.toPx()
+                            drawLine(accentColor, Offset(outerLeft, lineY), Offset(outerLeft + outerSide, lineY), dimStrokeWidth)
+                            drawLine(accentColor, Offset(outerLeft, lineY - 4.dp.toPx()), Offset(outerLeft, lineY + 4.dp.toPx()), dimStrokeWidth)
+                            drawLine(accentColor, Offset(outerLeft + outerSide, lineY - 4.dp.toPx()), Offset(outerLeft + outerSide, lineY + 4.dp.toPx()), dimStrokeWidth)
                         }
 
                         MaterialShape.ANGLE -> {

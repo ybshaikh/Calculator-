@@ -304,6 +304,12 @@ class SteelCalcViewModel : ViewModel() {
                     dim2Input = if (state.dim2Input.isBlank()) "3.2" else state.dim2Input
                 )
 
+                MaterialShape.SQUARE_PIPE -> state.copy(
+                    selectedShape = shape,
+                    dim1Input = if (state.dim1Input.isBlank()) "40" else state.dim1Input,
+                    dim2Input = if (state.dim2Input.isBlank()) "2" else state.dim2Input
+                )
+
                 MaterialShape.ANGLE -> {
                     val a = state.dim1Input.ifBlank { "50" }
                     val b = if (state.equalAngle) a else state.dim2Input.ifBlank { "50" }
@@ -394,6 +400,7 @@ class SteelCalcViewModel : ViewModel() {
                 MaterialShape.ROUND -> state.copy(dim1Input = "20", lengthInput = "6", quantityInput = "1")
                 MaterialShape.FLAT_BAR -> state.copy(dim1Input = "50", dim2Input = "6", lengthInput = "6", quantityInput = "1")
                 MaterialShape.PIPE -> state.copy(dim1Input = "48.3", dim2Input = "3.2", lengthInput = "6", quantityInput = "1")
+                MaterialShape.SQUARE_PIPE -> state.copy(dim1Input = "40", dim2Input = "2", lengthInput = "6", quantityInput = "1")
                 MaterialShape.ANGLE -> state.copy(dim1Input = "50", dim2Input = "50", dim3Input = "5", equalAngle = true, lengthInput = "6", quantityInput = "1")
             }
             recalculateMaterial(defaults)
@@ -411,6 +418,7 @@ class SteelCalcViewModel : ViewModel() {
                 MaterialShape.ROUND -> "Ø${state.dim1Input} $unit"
                 MaterialShape.FLAT_BAR -> "${state.dim1Input} × ${state.dim2Input} $unit"
                 MaterialShape.PIPE -> "OD ${state.dim1Input} × ${state.dim2Input} $unit"
+                MaterialShape.SQUARE_PIPE -> "${state.dim1Input} × ${state.dim1Input} × ${state.dim2Input} $unit"
                 MaterialShape.ANGLE -> "${state.dim1Input} × ${state.dim2Input} × ${state.dim3Input} $unit"
             }
             val lengthSummary = "${state.lengthInput} $lenUnit"

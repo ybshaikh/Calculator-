@@ -7,6 +7,7 @@ enum class MaterialShape {
     ROUND,
     FLAT_BAR,
     PIPE,
+    SQUARE_PIPE,
     ANGLE
 }
 
@@ -25,6 +26,7 @@ enum class MaterialValidationError {
     NONE,
     NON_POSITIVE_INPUT,
     PIPE_WALL_TOO_THICK,
+    SQUARE_PIPE_WALL_TOO_THICK,
     ANGLE_WALL_TOO_THICK
 }
 
@@ -101,6 +103,19 @@ object SteelMaterialCalculator {
                 }
                 // Cross-sectional area of hollow cylinder: pi * t * (OD - t)
                 PI * wallThick * (outerDia - wallThick)
+            }
+
+            MaterialShape.SQUARE_PIPE -> {
+                val outerSide = input.dim1?.times(factor)
+                val wallThick = input.dim2?.times(factor)
+                if (outerSide == null || outerSide <= 0.0 || wallThick == null || wallThick <= 0.0) {
+                    return invalid(MaterialValidationError.NON_POSITIVE_INPUT)
+                }
+                if (wallThick * 2.0 >= outerSide) {
+                    return invalid(MaterialValidationError.SQUARE_PIPE_WALL_TOO_THICK)
+                }
+                // Cross-sectional area of square hollow section: a² - (a - 2t)² = 4 * t * (a - t)
+                4.0 * wallThick * (outerSide - wallThick)
             }
 
             MaterialShape.ANGLE -> {
