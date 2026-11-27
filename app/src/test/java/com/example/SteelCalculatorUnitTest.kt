@@ -171,7 +171,7 @@ class SteelCalculatorUnitTest {
         val tenMm = UnitConverter.convertMmToInches("10", FractionPrecision.SIXTEENTH)
         assertTrue(tenMm.isValid)
         assertFalse(tenMm.isFractionExact)
-        assertEquals("0.3937 in (≈ 3/8\")", tenMm.inchesWithBracket)
+        assertEquals("0.39 in (≈ 3/8\")", tenMm.inchesWithBracket)
 
         val fromFraction = UnitConverter.convertInchesToMm("1/2", FractionPrecision.SIXTEENTH)
         assertTrue(fromFraction.isValid)

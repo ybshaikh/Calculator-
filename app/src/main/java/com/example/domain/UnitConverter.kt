@@ -94,7 +94,7 @@ object UnitConverter {
         precision: FractionPrecision
     ): LengthConversionResult {
         val mmFormatted = formatCleanDecimal(mm, scale = 3)
-        val decInchesFormatted = formatCleanDecimal(inches, scale = 4)
+        val decInchesFormatted = formatCleanDecimal(inches, scale = 2)
         val (fractionStr, isExact) = formatFractionalInches(inches, precision.denominator)
 
         val bracketFraction = if (isExact) {
