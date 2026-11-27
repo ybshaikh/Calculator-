@@ -1,0 +1,6 @@
+{
+  "name": "SteelCalc",
+  "description": "Precision calculator and steel material weight calculator for Square, Round, Flat Bar, Pipe, and Angle profiles using steel density (7.85 g/cm³).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

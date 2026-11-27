@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SteelCalc</string>
+    <string name="tab_calculator">Calculator</string>
+    <string name="tab_material">Material Calc</string>
+    <string name="steel_density_label">Steel Density: 7.85 g/cm³</string>
+    <string name="cd_backspace">Backspace</string>
+    <string name="cd_clear_history">Clear history</string>
+    <string name="cd_copy_result">Copy result</string>
+    <string name="cd_add_to_list">Add to material list</string>
+    <string name="cd_remove_item">Remove item</string>
+    <string name="cd_language_toggle">Switch language</string>
+</resources>
