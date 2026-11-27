@@ -9,6 +9,7 @@ data class LocalizedLabels(
     val appTitle: String,
     val tabCalculator: String,
     val tabMaterial: String,
+    val tabConverter: String,
     val historyTitle: String,
     val noHistoryHint: String,
     val clearAll: String,
@@ -48,7 +49,24 @@ data class LocalizedLabels(
     val errInvalidPositive: String,
     val errPipeWallTooThick: String,
     val errAngleWallTooThick: String,
-    val piecesShort: String
+    val piecesShort: String,
+    // Unit Converter Tab
+    val convTitle: String,
+    val convSubtitle: String,
+    val convMmToInches: String,
+    val convInchesToMm: String,
+    val convInputMmLabel: String,
+    val convInputInchesLabel: String,
+    val convInputInchesHint: String,
+    val convFractionPrecision: String,
+    val convResultInchesLabel: String,
+    val convResultMmLabel: String,
+    val convExactLabel: String,
+    val convApproxLabel: String,
+    val convCopyResult: String,
+    val convCopiedToast: String,
+    val convQuickChartTitle: String,
+    val convInvalidInput: String
 )
 
 fun labelsFor(language: AppLanguage): LocalizedLabels {
@@ -56,7 +74,8 @@ fun labelsFor(language: AppLanguage): LocalizedLabels {
         AppLanguage.ENGLISH -> LocalizedLabels(
             appTitle = "SteelCalc",
             tabCalculator = "Calculator",
-            tabMaterial = "Material Calc",
+            tabMaterial = "Material",
+            tabConverter = "mm ↔ in",
             historyTitle = "Recent History",
             noHistoryHint = "Tap = to save calculations here",
             clearAll = "Clear",
@@ -96,13 +115,30 @@ fun labelsFor(language: AppLanguage): LocalizedLabels {
             errInvalidPositive = "Enter values greater than 0 to calculate weight",
             errPipeWallTooThick = "Wall thickness (t) must be less than half of Outer Diameter (OD/2)",
             errAngleWallTooThick = "Thickness (t) must be smaller than Leg A and Leg B",
-            piecesShort = "pcs"
+            piecesShort = "pcs",
+            convTitle = "Millimeter ↔ Inch Converter",
+            convSubtitle = "1 inch = 25.4 mm · Fractional inches in brackets",
+            convMmToInches = "mm → Inches",
+            convInchesToMm = "Inches → mm",
+            convInputMmLabel = "Millimeters (mm)",
+            convInputInchesLabel = "Inches (decimal or fraction)",
+            convInputInchesHint = "e.g. 0.5 or 1/2 or 1 1/4",
+            convFractionPrecision = "Fraction Step",
+            convResultInchesLabel = "Inches (Fraction)",
+            convResultMmLabel = "Millimeters",
+            convExactLabel = "Exact fraction",
+            convApproxLabel = "Nearest fraction",
+            convCopyResult = "Copy Result",
+            convCopiedToast = "Conversion copied to clipboard",
+            convQuickChartTitle = "Common Workshop Sizes (Tap to Apply)",
+            convInvalidInput = "Enter a valid number (e.g. 12.7 or 1/2)"
         )
 
         AppLanguage.MARATHI -> LocalizedLabels(
             appTitle = "SteelCalc",
             tabCalculator = "कॅल्क्युलेटर",
             tabMaterial = "मटेरियल",
+            tabConverter = "mm ↔ इंच",
             historyTitle = "मागील हिशोब",
             noHistoryHint = "हिशोब जतन करण्यासाठी = दाबा",
             clearAll = "साफ करा",
@@ -142,7 +178,23 @@ fun labelsFor(language: AppLanguage): LocalizedLabels {
             errInvalidPositive = "वजन काढण्यासाठी ० पेक्षा मोठी संख्या टाका",
             errPipeWallTooThick = "जाडी (t) ही बाह्य व्यासाच्या निम्म्यापेक्षा (OD/2) कमी असावी",
             errAngleWallTooThick = "जाडी (t) ही बाजू A आणि B पेक्षा लहान असावी",
-            piecesShort = "नग"
+            piecesShort = "नग",
+            convTitle = "मिलिमीटर ↔ इंच कन्व्हर्टर",
+            convSubtitle = "1 इंच = 25.4 mm · कंसात अपूर्णांक इंच",
+            convMmToInches = "mm → इंच",
+            convInchesToMm = "इंच → mm",
+            convInputMmLabel = "मिलिमीटर (mm)",
+            convInputInchesLabel = "इंच (दशांश किंवा अपूर्णांक)",
+            convInputInchesHint = "उदा. 0.5 किंवा 1/2 किंवा 1 1/4",
+            convFractionPrecision = "अपूर्णांक मोजमाप",
+            convResultInchesLabel = "इंच (कंसात अपूर्णांक)",
+            convResultMmLabel = "मिलिमीटर (mm)",
+            convExactLabel = "अचूक माप",
+            convApproxLabel = "जवळचे माप",
+            convCopyResult = "कॉपी करा",
+            convCopiedToast = "माप कॉपी केले",
+            convQuickChartTitle = "नेहमीची वर्कशॉप मापे (वापरण्यासाठी टॅप करा)",
+            convInvalidInput = "योग्य संख्या टाका (उदा. 12.7 किंवा 1/2)"
         )
     }
 }

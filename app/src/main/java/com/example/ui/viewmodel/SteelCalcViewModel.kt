@@ -1,14 +1,18 @@
 package com.example.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
+import com.example.domain.ConversionDirection
 import com.example.domain.DimensionUnit
 import com.example.domain.EvalResult
 import com.example.domain.ExpressionEvaluator
+import com.example.domain.FractionPrecision
+import com.example.domain.LengthConversionResult
 import com.example.domain.LengthUnit
 import com.example.domain.MaterialCalculationInput
 import com.example.domain.MaterialCalculationResult
 import com.example.domain.MaterialShape
 import com.example.domain.SteelMaterialCalculator
+import com.example.domain.UnitConverter
 import com.example.model.AppLanguage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -18,7 +22,8 @@ import java.util.Locale
 
 enum class AppTab {
     CALCULATOR,
-    MATERIAL
+    MATERIAL,
+    CONVERTER
 }
 
 data class CalcHistoryItem(
@@ -70,6 +75,16 @@ data class MaterialUiState(
         get() = savedItems.sumOf { it.weightKg }
 }
 
+data class UnitConverterUiState(
+    val direction: ConversionDirection = ConversionDirection.MM_TO_INCHES,
+    val precision: FractionPrecision = FractionPrecision.SIXTEENTH,
+    val inputText: String = "12.7",
+    val result: LengthConversionResult = UnitConverter.convertMmToInches(
+        mmInput = "12.7",
+        precision = FractionPrecision.SIXTEENTH
+    )
+)
+
 class SteelCalcViewModel : ViewModel() {
     private val _selectedTab = MutableStateFlow(AppTab.CALCULATOR)
     val selectedTab: StateFlow<AppTab> = _selectedTab.asStateFlow()
@@ -82,6 +97,9 @@ class SteelCalcViewModel : ViewModel() {
 
     private val _materialState = MutableStateFlow(MaterialUiState())
     val materialState: StateFlow<MaterialUiState> = _materialState.asStateFlow()
+
+    private val _converterState = MutableStateFlow(UnitConverterUiState())
+    val converterState: StateFlow<UnitConverterUiState> = _converterState.asStateFlow()
 
     private var nextHistoryId = 1L
     private var nextSavedMaterialId = 1L
@@ -101,7 +119,6 @@ class SteelCalcViewModel : ViewModel() {
     fun onCalcDigit(digit: String) {
         _calculatorState.update { state ->
             val base = if (state.justEvaluated) "" else state.expression
-            // Prevent multiple dots in the same numeric segment
             if (digit == ".") {
                 val lastSegment = base.takeLastWhile { it.isDigit() || it == '.' }
                 if (lastSegment.contains('.')) return@update state
@@ -444,6 +461,72 @@ class SteelCalcViewModel : ViewModel() {
                 lengthUnit = state.lengthUnit
             )
         )
+        return state.copy(result = result)
+    }
+
+    // --- mm <-> Inches Converter Actions ---
+
+    fun onConverterInputChange(raw: String) {
+        val sanitized = raw.filter { it.isDigit() || it == '.' || it == '/' || it == ' ' }.take(14)
+        _converterState.update { state ->
+            recalculateConverter(state.copy(inputText = sanitized))
+        }
+    }
+
+    fun onConverterDirectionChange(direction: ConversionDirection) {
+        _converterState.update { state ->
+            if (state.direction == direction) return@update state
+            val newInput = if (state.result.isValid) {
+                if (direction == ConversionDirection.MM_TO_INCHES) {
+                    state.result.mmFormatted
+                } else {
+                    state.result.decimalInchesFormatted
+                }
+            } else {
+                if (direction == ConversionDirection.MM_TO_INCHES) "12.7" else "0.5"
+            }
+            recalculateConverter(state.copy(direction = direction, inputText = newInput))
+        }
+    }
+
+    fun onConverterSwapDirection() {
+        val nextDir = if (_converterState.value.direction == ConversionDirection.MM_TO_INCHES) {
+            ConversionDirection.INCHES_TO_MM
+        } else {
+            ConversionDirection.MM_TO_INCHES
+        }
+        onConverterDirectionChange(nextDir)
+    }
+
+    fun onConverterPrecisionChange(precision: FractionPrecision) {
+        _converterState.update { state ->
+            recalculateConverter(state.copy(precision = precision))
+        }
+    }
+
+    fun onApplyConverterPresetMm(mmValue: String) {
+        _converterState.update { state ->
+            recalculateConverter(
+                state.copy(
+                    direction = ConversionDirection.MM_TO_INCHES,
+                    inputText = mmValue
+                )
+            )
+        }
+    }
+
+    private fun recalculateConverter(state: UnitConverterUiState): UnitConverterUiState {
+        val result = when (state.direction) {
+            ConversionDirection.MM_TO_INCHES -> UnitConverter.convertMmToInches(
+                mmInput = state.inputText,
+                precision = state.precision
+            )
+
+            ConversionDirection.INCHES_TO_MM -> UnitConverter.convertInchesToMm(
+                inchesInput = state.inputText,
+                precision = state.precision
+            )
+        }
         return state.copy(result = result)
     }
 

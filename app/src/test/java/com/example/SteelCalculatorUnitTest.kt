@@ -3,11 +3,13 @@ package com.example
 import com.example.domain.DimensionUnit
 import com.example.domain.EvalResult
 import com.example.domain.ExpressionEvaluator
+import com.example.domain.FractionPrecision
 import com.example.domain.LengthUnit
 import com.example.domain.MaterialCalculationInput
 import com.example.domain.MaterialShape
 import com.example.domain.MaterialValidationError
 import com.example.domain.SteelMaterialCalculator
+import com.example.domain.UnitConverter
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -152,5 +154,32 @@ class SteelCalculatorUnitTest {
         assertTrue(imperial.isValid)
         // 25.4^2 * 3.048 * 7.85 / 1000 = 15.436 kg
         assertEquals(15.436, imperial.totalWeightKg, 0.01)
+    }
+
+    @Test
+    fun `mm to inches converter formats exact and approximate fractions in brackets`() {
+        val halfInch = UnitConverter.convertMmToInches("12.7", FractionPrecision.SIXTEENTH)
+        assertTrue(halfInch.isValid)
+        assertTrue(halfInch.isFractionExact)
+        assertEquals("0.5 in (1/2\")", halfInch.inchesWithBracket)
+
+        val oneAndHalf = UnitConverter.convertMmToInches("38.1", FractionPrecision.SIXTEENTH)
+        assertTrue(oneAndHalf.isValid)
+        assertTrue(oneAndHalf.isFractionExact)
+        assertEquals("1.5 in (1 1/2\")", oneAndHalf.inchesWithBracket)
+
+        val tenMm = UnitConverter.convertMmToInches("10", FractionPrecision.SIXTEENTH)
+        assertTrue(tenMm.isValid)
+        assertFalse(tenMm.isFractionExact)
+        assertEquals("0.3937 in (≈ 3/8\")", tenMm.inchesWithBracket)
+
+        val fromFraction = UnitConverter.convertInchesToMm("1/2", FractionPrecision.SIXTEENTH)
+        assertTrue(fromFraction.isValid)
+        assertEquals("12.7", fromFraction.mmFormatted)
+        assertEquals("0.5 in (1/2\")", fromFraction.inchesWithBracket)
+
+        val fromMixed = UnitConverter.convertInchesToMm("1 1/4", FractionPrecision.SIXTEENTH)
+        assertTrue(fromMixed.isValid)
+        assertEquals("31.75", fromMixed.mmFormatted)
     }
 }

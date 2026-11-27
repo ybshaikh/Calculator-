@@ -30,8 +30,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Architecture
 import androidx.compose.material.icons.filled.Calculate
+import androidx.compose.material.icons.filled.Straighten
 import androidx.compose.material.icons.outlined.Architecture
 import androidx.compose.material.icons.outlined.Calculate
+import androidx.compose.material.icons.outlined.Straighten
 import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -66,6 +68,7 @@ import com.example.model.LocalizedLabels
 import com.example.model.labelsFor
 import com.example.ui.screens.CalculatorScreen
 import com.example.ui.screens.MaterialCalculatorScreen
+import com.example.ui.screens.UnitConverterScreen
 import com.example.ui.theme.SteelCalcTheme
 import com.example.ui.viewmodel.AppTab
 import com.example.ui.viewmodel.SteelCalcViewModel
@@ -92,13 +95,14 @@ fun SteelCalcApp(
     val language by viewModel.language.collectAsStateWithLifecycle()
     val calcState by viewModel.calculatorState.collectAsStateWithLifecycle()
     val materialState by viewModel.materialState.collectAsStateWithLifecycle()
+    val converterState by viewModel.converterState.collectAsStateWithLifecycle()
 
     val labels = remember(language) { labelsFor(language) }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
-    BackHandler(enabled = selectedTab == AppTab.MATERIAL) {
+    BackHandler(enabled = selectedTab != AppTab.CALCULATOR) {
         viewModel.selectTab(AppTab.CALCULATOR)
     }
 
@@ -176,6 +180,33 @@ fun SteelCalcApp(
                             ),
                             modifier = Modifier.testTag("nav_tab_material")
                         )
+
+                        NavigationBarItem(
+                            selected = selectedTab == AppTab.CONVERTER,
+                            onClick = { viewModel.selectTab(AppTab.CONVERTER) },
+                            icon = {
+                                Icon(
+                                    imageVector = if (selectedTab == AppTab.CONVERTER) {
+                                        Icons.Filled.Straighten
+                                    } else {
+                                        Icons.Outlined.Straighten
+                                    },
+                                    contentDescription = labels.tabConverter
+                                )
+                            },
+                            label = {
+                                Text(
+                                    text = labels.tabConverter,
+                                    maxLines = 1
+                                )
+                            },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                selectedTextColor = MaterialTheme.colorScheme.primary,
+                                indicatorColor = MaterialTheme.colorScheme.primaryContainer
+                            ),
+                            modifier = Modifier.testTag("nav_tab_converter")
+                        )
                     }
                 }
             }
@@ -234,6 +265,28 @@ fun SteelCalcApp(
                             ),
                             modifier = Modifier.testTag("rail_tab_material")
                         )
+
+                        NavigationRailItem(
+                            selected = selectedTab == AppTab.CONVERTER,
+                            onClick = { viewModel.selectTab(AppTab.CONVERTER) },
+                            icon = {
+                                Icon(
+                                    imageVector = if (selectedTab == AppTab.CONVERTER) {
+                                        Icons.Filled.Straighten
+                                    } else {
+                                        Icons.Outlined.Straighten
+                                    },
+                                    contentDescription = labels.tabConverter
+                                )
+                            },
+                            label = { Text(labels.tabConverter) },
+                            colors = NavigationRailItemDefaults.colors(
+                                selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                selectedTextColor = MaterialTheme.colorScheme.primary,
+                                indicatorColor = MaterialTheme.colorScheme.primaryContainer
+                            ),
+                            modifier = Modifier.testTag("rail_tab_converter")
+                        )
                         Spacer(modifier = Modifier.weight(1f))
                     }
                 }
@@ -291,6 +344,25 @@ fun SteelCalcApp(
                             },
                             onRemoveSavedItem = viewModel::onRemoveSavedMaterial,
                             onClearSavedItems = viewModel::onClearSavedMaterials
+                        )
+
+                        AppTab.CONVERTER -> UnitConverterScreen(
+                            state = converterState,
+                            labels = labels,
+                            onInputChange = viewModel::onConverterInputChange,
+                            onDirectionChange = viewModel::onConverterDirectionChange,
+                            onSwapDirection = viewModel::onConverterSwapDirection,
+                            onPrecisionChange = viewModel::onConverterPrecisionChange,
+                            onApplyPresetMm = viewModel::onApplyConverterPresetMm,
+                            onCopyResult = { text ->
+                                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                clipboard.setPrimaryClip(
+                                    ClipData.newPlainText("Length Conversion", text)
+                                )
+                                scope.launch {
+                                    snackbarHostState.showSnackbar(labels.convCopiedToast)
+                                }
+                            }
                         )
                     }
                 }
