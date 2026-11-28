@@ -303,14 +303,12 @@ fun SteelCalcApp(
                             onDigit = viewModel::onCalcDigit,
                             onOperator = viewModel::onCalcOperator,
                             onPercent = viewModel::onCalcPercent,
-                            onParenthesis = viewModel::onCalcParenthesis,
                             onToggleSign = viewModel::onCalcToggleSign,
                             onBackspace = viewModel::onCalcBackspace,
                             onClear = viewModel::onCalcClear,
                             onEquals = viewModel::onCalcEquals,
                             onReuseHistory = viewModel::onReuseHistory,
-                            onClearHistory = viewModel::onClearHistory,
-                            onSendToMaterial = viewModel::sendCurrentResultToMaterialLength
+                            onClearHistory = viewModel::onClearHistory
                         )
 
                         AppTab.MATERIAL -> MaterialCalculatorScreen(

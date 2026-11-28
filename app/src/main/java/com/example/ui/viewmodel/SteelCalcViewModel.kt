@@ -163,18 +163,6 @@ class SteelCalcViewModel : ViewModel() {
         }
     }
 
-    fun onCalcParenthesis() {
-        _calculatorState.update { state ->
-            val current = if (state.justEvaluated) "" else state.expression
-            val openCount = current.count { it == '(' }
-            val closeCount = current.count { it == ')' }
-            val last = current.lastOrNull()
-            val shouldClose = openCount > closeCount && (last != null && (last.isDigit() || last == ')' || last == '%'))
-            val next = current + if (shouldClose) ")" else "("
-            updateExprState(state, next, justEvaluated = false)
-        }
-    }
-
     fun onCalcToggleSign() {
         _calculatorState.update { state ->
             val current = state.expression
@@ -248,16 +236,6 @@ class SteelCalcViewModel : ViewModel() {
 
     fun onClearHistory() {
         _calculatorState.update { it.copy(history = emptyList()) }
-    }
-
-    fun sendCurrentResultToMaterialLength() {
-        val state = _calculatorState.value
-        val candidate = state.previewResult.ifBlank { state.expression }
-        val numeric = candidate.replace('−', '-').toDoubleOrNull()
-        if (numeric != null && numeric > 0.0) {
-            onLengthChange(candidate.replace('−', '-'))
-            _selectedTab.value = AppTab.MATERIAL
-        }
     }
 
     private fun updateExprState(

@@ -1,11 +1,13 @@
 package com.example.ui.screens
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -21,30 +23,36 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Backspace
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.History
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -69,9 +77,13 @@ private data class CalcKey(
     val label: String,
     val tag: String,
     val type: CalcKeyType,
+    val isBackspace: Boolean = false,
+    val subHint: String? = null,
+    val onLongClick: (() -> Unit)? = null,
     val onClick: () -> Unit
 )
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CalculatorScreen(
     state: CalculatorUiState,
@@ -79,21 +91,16 @@ fun CalculatorScreen(
     onDigit: (String) -> Unit,
     onOperator: (String) -> Unit,
     onPercent: () -> Unit,
-    onParenthesis: () -> Unit,
     onToggleSign: () -> Unit,
     onBackspace: () -> Unit,
     onClear: () -> Unit,
     onEquals: () -> Unit,
     onReuseHistory: (CalcHistoryItem) -> Unit,
     onClearHistory: () -> Unit,
-    onSendToMaterial: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val canSendToMaterial = remember(state.expression, state.previewResult) {
-        val candidate = state.previewResult.ifBlank { state.expression }
-        val parsed = candidate.replace('−', '-').toDoubleOrNull()
-        parsed != null && parsed > 0.0
-    }
+    var showHistorySheet by remember { mutableStateOf(false) }
+    val haptic = LocalHapticFeedback.current
 
     Box(
         modifier = modifier.fillMaxSize(),
@@ -106,129 +113,15 @@ fun CalculatorScreen(
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // History strip
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                border = androidx.compose.foundation.BorderStroke(
-                    1.dp,
-                    MaterialTheme.colorScheme.outlineVariant
-                )
-            ) {
-                Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.History,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Text(
-                                text = labels.historyTitle,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        if (state.history.isNotEmpty()) {
-                            Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = MaterialTheme.colorScheme.surfaceVariant,
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .clickable(onClick = onClearHistory)
-                                    .testTag("clear_history_button")
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.DeleteOutline,
-                                        contentDescription = stringResource(R.string.cd_clear_history),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                    Text(
-                                        text = labels.clearAll,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    if (state.history.isEmpty()) {
-                        Text(
-                            text = labels.noHistoryHint,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
-                            modifier = Modifier.padding(vertical = 4.dp)
-                        )
-                    } else {
-                        LazyRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            contentPadding = PaddingValues(end = 4.dp)
-                        ) {
-                            items(state.history, key = { it.id }) { item ->
-                                Surface(
-                                    shape = RoundedCornerShape(10.dp),
-                                    color = MaterialTheme.colorScheme.surface,
-                                    border = androidx.compose.foundation.BorderStroke(
-                                        1.dp,
-                                        MaterialTheme.colorScheme.outlineVariant
-                                    ),
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .clickable { onReuseHistory(item) }
-                                        .testTag("history_item_${item.id}")
-                                ) {
-                                    Column(
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                                    ) {
-                                        Text(
-                                            text = item.expression,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            maxLines = 1
-                                        )
-                                        Text(
-                                            text = "= ${item.result}",
-                                            style = MaterialTheme.typography.labelLarge.copy(
-                                                fontFamily = JetBrainsMonoFontFamily
-                                            ),
-                                            color = MaterialTheme.colorScheme.primary,
-                                            maxLines = 1
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
             // Calculator Readout Display
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(0.32f),
+                    .weight(0.36f),
                 shape = RoundedCornerShape(24.dp),
                 color = MaterialTheme.colorScheme.surface,
                 tonalElevation = 2.dp,
-                border = androidx.compose.foundation.BorderStroke(
+                border = BorderStroke(
                     1.dp,
                     MaterialTheme.colorScheme.outlineVariant
                 )
@@ -236,60 +129,10 @@ fun CalculatorScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(horizontal = 20.dp, vertical = 16.dp),
-                    verticalArrangement = Arrangement.SpaceBetween
+                        .padding(horizontal = 20.dp, vertical = 18.dp),
+                    verticalArrangement = Arrangement.Bottom,
+                    horizontalAlignment = Alignment.End
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        AnimatedVisibility(visible = canSendToMaterial) {
-                            Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = MaterialTheme.colorScheme.secondaryContainer,
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .clickable(onClick = onSendToMaterial)
-                                    .testTag("send_to_material_button")
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    Text(
-                                        text = labels.useResult,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                }
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.weight(1f))
-
-                        IconButton(
-                            onClick = onBackspace,
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .testTag("calc_backspace_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.Backspace,
-                                contentDescription = stringResource(R.string.cd_backspace),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -299,9 +142,9 @@ fun CalculatorScreen(
                     ) {
                         val exprLen = state.expression.length
                         val exprFontSize = when {
-                            exprLen > 18 -> 24.sp
-                            exprLen > 12 -> 32.sp
-                            else -> 42.sp
+                            exprLen > 18 -> 26.sp
+                            exprLen > 12 -> 34.sp
+                            else -> 44.sp
                         }
                         Text(
                             text = state.expression.ifEmpty { "0" },
@@ -315,14 +158,14 @@ fun CalculatorScreen(
                                 MaterialTheme.colorScheme.onSurface
                             },
                             textAlign = TextAlign.End,
-                            maxLines = 2,
+                            maxLines = 3,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("calc_expression_text")
                         )
 
-                        Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
 
                         val subText = state.errorMessage ?: state.previewResult
                         val subColor = if (state.errorMessage != null) {
@@ -331,7 +174,13 @@ fun CalculatorScreen(
                             MaterialTheme.colorScheme.secondary
                         }
                         Text(
-                            text = if (state.errorMessage != null) subText else if (subText.isNotEmpty()) "= $subText" else "",
+                            text = if (state.errorMessage != null) {
+                                subText
+                            } else if (subText.isNotEmpty()) {
+                                "= $subText"
+                            } else {
+                                ""
+                            },
                             style = MaterialTheme.typography.titleLarge.copy(
                                 fontFamily = JetBrainsMonoFontFamily,
                                 fontWeight = FontWeight.Medium
@@ -342,21 +191,37 @@ fun CalculatorScreen(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(28.dp)
+                                .height(30.dp)
                                 .testTag("calc_preview_text")
                         )
                     }
                 }
             }
 
-            // Keypad Grid
-            val rows = remember(onDigit, onOperator, onPercent, onParenthesis, onToggleSign, onClear, onEquals) {
+            // 4x5 Keypad Grid (no bracket button, Backspace at top-right corner, Long-press AC for history)
+            val rows = remember(onDigit, onOperator, onPercent, onToggleSign, onBackspace, onClear, onEquals) {
                 listOf(
                     listOf(
-                        CalcKey("AC", "calc_key_ac", CalcKeyType.ACTION, onClear),
-                        CalcKey("( )", "calc_key_paren", CalcKeyType.ACTION, onParenthesis),
-                        CalcKey("%", "calc_key_percent", CalcKeyType.ACTION, onPercent),
-                        CalcKey("÷", "calc_key_div", CalcKeyType.OPERATOR) { onOperator("÷") }
+                        CalcKey(
+                            label = "AC",
+                            tag = "calc_key_ac",
+                            type = CalcKeyType.ACTION,
+                            subHint = "HOLD",
+                            onLongClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                showHistorySheet = true
+                            },
+                            onClick = onClear
+                        ),
+                        CalcKey("%", "calc_key_percent", CalcKeyType.ACTION, onClick = onPercent),
+                        CalcKey("÷", "calc_key_div", CalcKeyType.OPERATOR) { onOperator("÷") },
+                        CalcKey(
+                            label = "⌫",
+                            tag = "calc_key_backspace",
+                            type = CalcKeyType.ACTION,
+                            isBackspace = true,
+                            onClick = onBackspace
+                        )
                     ),
                     listOf(
                         CalcKey("7", "calc_key_7", CalcKeyType.DIGIT) { onDigit("7") },
@@ -377,10 +242,10 @@ fun CalculatorScreen(
                         CalcKey("+", "calc_key_add", CalcKeyType.OPERATOR) { onOperator("+") }
                     ),
                     listOf(
-                        CalcKey("±", "calc_key_sign", CalcKeyType.DIGIT, onToggleSign),
+                        CalcKey("±", "calc_key_sign", CalcKeyType.DIGIT, onClick = onToggleSign),
                         CalcKey("0", "calc_key_0", CalcKeyType.DIGIT) { onDigit("0") },
                         CalcKey(".", "calc_key_dot", CalcKeyType.DIGIT) { onDigit(".") },
-                        CalcKey("=", "calc_key_eq", CalcKeyType.EQUALS, onEquals)
+                        CalcKey("=", "calc_key_eq", CalcKeyType.EQUALS, onClick = onEquals)
                     )
                 )
             }
@@ -388,7 +253,7 @@ fun CalculatorScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(0.68f),
+                    .weight(0.64f),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 rows.forEach { rowKeys ->
@@ -411,8 +276,144 @@ fun CalculatorScreen(
             }
         }
     }
+
+    if (showHistorySheet) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ModalBottomSheet(
+            onDismissRequest = { showHistorySheet = false },
+            sheetState = sheetState,
+            containerColor = MaterialTheme.colorScheme.surface,
+            modifier = Modifier.testTag("calc_history_sheet")
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.History,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            text = labels.historyTitle,
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+
+                    if (state.history.isNotEmpty()) {
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.errorContainer,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable(onClick = onClearHistory)
+                                .testTag("clear_history_button")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.DeleteOutline,
+                                    contentDescription = stringResource(R.string.cd_clear_history),
+                                    tint = MaterialTheme.colorScheme.onErrorContainer,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = labels.clearAll,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onErrorContainer
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (state.history.isEmpty()) {
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = labels.noHistoryHint,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(18.dp)
+                        )
+                    }
+                } else {
+                    LazyColumn(
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        contentPadding = PaddingValues(vertical = 4.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(280.dp)
+                    ) {
+                        items(state.history, key = { it.id }) { item ->
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = MaterialTheme.colorScheme.surfaceContainer,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .clickable {
+                                        onReuseHistory(item)
+                                        showHistorySheet = false
+                                    }
+                                    .testTag("history_item_${item.id}")
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = item.expression,
+                                        style = MaterialTheme.typography.bodyLarge.copy(
+                                            fontFamily = JetBrainsMonoFontFamily
+                                        ),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Text(
+                                        text = "= ${item.result}",
+                                        style = MaterialTheme.typography.titleMedium.copy(
+                                            fontFamily = JetBrainsMonoFontFamily,
+                                            fontWeight = FontWeight.Bold
+                                        ),
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun CalculatorPadButton(
     key: CalcKey,
@@ -470,22 +471,62 @@ private fun CalculatorPadButton(
             .clip(RoundedCornerShape(18.dp))
             .background(containerColor)
             .border(1.dp, borderColor, RoundedCornerShape(18.dp))
-            .clickable(
+            .combinedClickable(
                 interactionSource = interactionSource,
-                indication = androidx.compose.material3.ripple(),
+                indication = ripple(),
+                onLongClick = key.onLongClick,
                 onClick = key.onClick
             )
             .testTag(key.tag),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = key.label,
-            style = MaterialTheme.typography.headlineMedium.copy(
-                fontFamily = if (key.type == CalcKeyType.DIGIT) JetBrainsMonoFontFamily else MaterialTheme.typography.headlineMedium.fontFamily,
-                fontWeight = if (key.type == CalcKeyType.EQUALS || key.type == CalcKeyType.OPERATOR) FontWeight.Bold else FontWeight.SemiBold,
-                fontSize = if (key.label.length > 2) 19.sp else 24.sp
-            ),
-            color = contentColor
-        )
+        if (key.isBackspace) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.Backspace,
+                contentDescription = stringResource(R.string.cd_backspace),
+                tint = contentColor,
+                modifier = Modifier.size(24.dp)
+            )
+        } else if (key.subHint != null) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    text = key.label,
+                    style = MaterialTheme.typography.headlineMedium.copy(
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 22.sp
+                    ),
+                    color = contentColor
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.History,
+                        contentDescription = null,
+                        tint = contentColor.copy(alpha = 0.7f),
+                        modifier = Modifier.size(10.dp)
+                    )
+                    Text(
+                        text = key.subHint,
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                        color = contentColor.copy(alpha = 0.7f)
+                    )
+                }
+            }
+        } else {
+            Text(
+                text = key.label,
+                style = MaterialTheme.typography.headlineMedium.copy(
+                    fontFamily = if (key.type == CalcKeyType.DIGIT) JetBrainsMonoFontFamily else MaterialTheme.typography.headlineMedium.fontFamily,
+                    fontWeight = if (key.type == CalcKeyType.EQUALS || key.type == CalcKeyType.OPERATOR) FontWeight.Bold else FontWeight.SemiBold,
+                    fontSize = 24.sp
+                ),
+                color = contentColor
+            )
+        }
     }
 }
